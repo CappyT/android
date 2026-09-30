@@ -1,7 +1,11 @@
 package org.owntracks.android.ui.preferences
 
+import android.Manifest.permission.ACTIVITY_RECOGNITION
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -15,6 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import org.owntracks.android.R
@@ -91,6 +96,7 @@ fun AdvancedPreferences(
           R.string.preferencesUseGNSSInSignificantMonitoringModeSummary,
       )
     }
+    MotionActivitiesPreference(preferences)
 
     PreferenceCategory(R.string.preferencesCategoryAdvancedEncryption)
     TextPreference(
@@ -169,4 +175,32 @@ fun AdvancedPreferences(
         },
     )
   }
+}
+
+/** Detecting the motion activity needs a permission, so it's only turned on once that's granted. */
+@Composable
+private fun MotionActivitiesPreference(preferences: Preferences) {
+  val context = LocalContext.current
+  val checked by rememberPreference(preferences, Preferences::motionActivities)
+  val requestPermission =
+      rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) preferences.motionActivities = true
+      }
+  SwitchPreference(
+      title = stringResource(R.string.preferencesMotionActivities),
+      summary = stringResource(R.string.preferencesMotionActivitiesSummary),
+      checked = checked,
+      onCheckedChange = { enable ->
+        if (
+            enable &&
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                ContextCompat.checkSelfPermission(context, ACTIVITY_RECOGNITION) !=
+                    PackageManager.PERMISSION_GRANTED
+        ) {
+          requestPermission.launch(ACTIVITY_RECOGNITION)
+        } else {
+          preferences.motionActivities = enable
+        }
+      },
+  )
 }
