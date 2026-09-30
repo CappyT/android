@@ -51,6 +51,13 @@ fun AdvancedPreferences(
     )
     IntPreference(
         preferences,
+        Preferences::gnssFallbackAccuracy,
+        R.string.preferencesGnssFallbackAccuracy,
+        summary = R.string.preferencesGnssFallbackAccuracySummary,
+        dialogMessage = R.string.preferencesGnssFallbackAccuracyDialog,
+    )
+    IntPreference(
+        preferences,
         Preferences::locatorDisplacement,
         R.string.preferencesLocatorDisplacement,
         summary = R.string.preferencesLocatorDisplacementSummary,
