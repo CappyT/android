@@ -130,6 +130,7 @@ class LocationProcessorTest {
   private fun TestScope.buildLocationProcessor(
       messageProcessor: MessageProcessor,
       discardThresholdSeconds: Int,
+      ioDispatcher: CoroutineDispatcher = Dispatchers.Unconfined,
   ): LocationProcessor {
     val preferences =
         mock<Preferences> {
@@ -149,11 +150,36 @@ class LocationProcessorTest {
         mock<WifiInfoProvider>(),
         mock<MotionActivityTracker>(),
         this,
-        Dispatchers.Unconfined,
+        ioDispatcher,
         SimpleIdlingResource("publishResponseMessageIdlingResource", false),
         SimpleIdlingResource("mockLocationIdlingResource", false),
         false,
     )
+  }
+
+  /**
+   * Registering a location request hands back the last location of each provider at once, and the
+   * service handles each one in its own coroutine. Publishing suspends, so the duplicate check must
+   * not let them all through before the first one is recorded.
+   */
+  @Test
+  fun `locations handled at the same time are published once`() = runTest {
+    val messageProcessor = mock<MessageProcessor>()
+    val locationProcessor =
+        buildLocationProcessor(messageProcessor, 0, StandardTestDispatcher(testScheduler))
+    val location =
+        mock<Location> {
+          on { time } doReturn 1_000_000L
+          on { provider } doReturn "network"
+          on { accuracy } doReturn 8f
+        }
+
+    repeat(3) {
+      launch { locationProcessor.onLocationChanged(location, MessageLocation.ReportType.DEFAULT) }
+    }
+    advanceUntilIdle()
+
+    verify(messageProcessor, times(1)).queueMessageForSending(any())
   }
 
   /**
