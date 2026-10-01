@@ -5,6 +5,7 @@ import android.os.Build
 import android.provider.Settings
 import android.security.KeyChain
 import android.security.KeyChain.EXTRA_NAME
+import android.widget.Toast
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -25,10 +26,13 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.core.content.ContextCompat
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.owntracks.android.R
+import org.owntracks.android.net.dawarich.Dawarich
 import org.owntracks.android.preferences.Preferences
 import org.owntracks.android.preferences.types.ConnectionMode
 import org.owntracks.android.preferences.types.StringMaxTwoAlphaNumericChars
@@ -125,6 +129,8 @@ fun ConnectionPreferences(preferences: Preferences, modifier: Modifier = Modifie
         onValueChange = { preferences.password = it },
         secret = true,
     )
+
+    DawarichPreferences(preferences)
 
     if (mqtt) {
       PreferenceCategory(R.string.tls)
@@ -231,6 +237,58 @@ private fun ClientCertificatePreference(preferences: Preferences) {
       )
     }
   }
+}
+
+/** The Dawarich server that published locations are also uploaded to, typed in or scanned. */
+@Composable
+private fun DawarichPreferences(preferences: Preferences) {
+  val context = LocalContext.current
+  val url by rememberPreference(preferences, Preferences::dawarichUrl)
+  val apiKey by rememberPreference(preferences, Preferences::dawarichApiKey)
+  val urlError = stringResource(R.string.preferencesUrlValidationError)
+  val scanPrompt = stringResource(R.string.preferencesDawarichScanQrPrompt)
+  val scanQrCode =
+      rememberLauncherForActivityResult(ScanContract()) { result ->
+        val contents = result.contents ?: return@rememberLauncherForActivityResult
+        val connection = Dawarich.parseQrCode(contents)
+        if (connection == null) {
+          Toast.makeText(context, R.string.preferencesDawarichScanQrInvalid, Toast.LENGTH_LONG)
+              .show()
+        } else {
+          preferences.dawarichUrl = connection.serverUrl
+          preferences.dawarichApiKey = connection.apiKey
+          Toast.makeText(context, R.string.preferencesDawarichScanQrSaved, Toast.LENGTH_SHORT)
+              .show()
+        }
+      }
+  PreferenceCategory(R.string.preferencesCategoryDawarich)
+  Preference(
+      title = stringResource(R.string.preferencesDawarichScanQr),
+      summary = stringResource(R.string.preferencesDawarichScanQrSummary),
+      onClick = {
+        scanQrCode.launch(
+            ScanOptions()
+                .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                .setPrompt(scanPrompt)
+                .setBeepEnabled(false)
+                .setOrientationLocked(false),
+        )
+      },
+  )
+  TextPreference(
+      title = stringResource(R.string.preferencesDawarichUrl),
+      value = url,
+      onValueChange = { preferences.dawarichUrl = it },
+      validate = { if (it.isBlank() || it.toHttpUrlOrNull() != null) null else urlError },
+      allowedChar = { !it.isWhitespace() },
+      keyboardType = KeyboardType.Uri,
+  )
+  TextPreference(
+      title = stringResource(R.string.preferencesDawarichApiKey),
+      value = apiKey,
+      onValueChange = { preferences.dawarichApiKey = it },
+      secret = true,
+  )
 }
 
 private fun Char.isAsciiLetterOrDigit() = this in 'a'..'z' || this in 'A'..'Z' || this in '0'..'9'
