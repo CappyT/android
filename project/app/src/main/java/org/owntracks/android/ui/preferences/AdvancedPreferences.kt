@@ -82,6 +82,13 @@ fun AdvancedPreferences(
         summary = R.string.preferencesMoveModeLocatorIntervalSummary,
         dialogMessage = R.string.preferencesMoveModeLocatorIntervalDialog,
     )
+    IntPreference(
+        preferences,
+        Preferences::movingLocatorInterval,
+        R.string.preferencesMovingLocatorInterval,
+        summary = R.string.preferencesMovingLocatorIntervalSummary,
+        dialogMessage = R.string.preferencesMovingLocatorIntervalDialog,
+    )
     SwitchPreference(
         preferences,
         Preferences::pegLocatorFastestIntervalToInterval,
