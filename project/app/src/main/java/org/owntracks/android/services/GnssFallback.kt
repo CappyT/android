@@ -104,7 +104,7 @@ class GnssFallback(
                 policy?.onLocation(location.toFix(), SystemClock.elapsedRealtime())
               }
           Timber.d(
-              "GNSS fallback: ${location.provider} location, accuracy ${location.accuracy}m, action $action"
+              "GNSS fallback: ${location.provider} location, accuracy ${location.accuracy}m, action $action",
           )
           when (action) {
             GnssFallbackPolicy.Action.PUBLISH -> {
@@ -276,7 +276,7 @@ class GnssFallback(
       appliedState = null
     }
     Timber.d(
-        "GNSS fallback enabled below ${accuracy}m, interval $interval, moving interval $movingInterval, priority $priority"
+        "GNSS fallback enabled below ${accuracy}m, interval $interval, moving interval $movingInterval, priority $priority",
     )
     applyState()
     armMotionSensor()
@@ -412,7 +412,7 @@ class GnssFallback(
             current.moving -> "GNSS fallback: moving"
             current.stillAtSamePlace -> "GNSS fallback: still at the same place"
             else -> "GNSS fallback: still, stationary"
-          }
+          },
       )
     }
     if (current.wantsGnssTracking != gnssTracking) {
@@ -435,8 +435,8 @@ class GnssFallback(
               State.WINDOW -> MOTION_PROBE_INTERVAL.toMillis()
               State.MOVING -> movingIntervalMillis
               State.STILL -> intervalMillis
-            }
-        )
+            },
+        ),
     )
     scheduleCheckFor(state)
     return true

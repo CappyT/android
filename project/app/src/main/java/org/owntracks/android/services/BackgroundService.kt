@@ -660,7 +660,7 @@ class BackgroundService : LifecycleService(), Preferences.OnPreferenceChangeList
   /** The GNSS fallback needs the motion activity to tell when a moving device stops. */
   private fun updateMotionActivityTracking() {
     motionActivityTracker.setEnabled(
-        preferences.motionActivities || gnssFallback.usesMotionActivity
+        preferences.motionActivities || gnssFallback.usesMotionActivity,
     )
   }
 

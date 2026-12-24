@@ -160,7 +160,7 @@ class ConnectionFragment : AbstractPreferenceFragment(), Preferences.OnPreferenc
               .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
               .setPrompt(getString(R.string.preferencesDawarichScanQrPrompt))
               .setBeepEnabled(false)
-              .setOrientationLocked(false)
+              .setOrientationLocked(false),
       )
       true
     }
