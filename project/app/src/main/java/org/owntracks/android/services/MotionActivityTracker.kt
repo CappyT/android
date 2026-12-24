@@ -89,7 +89,7 @@ class MotionActivityTracker @Inject constructor(@ApplicationContext private val 
       )
     }
     Timber.d(
-        "Motion activity tracking started, step counter: ${stepCounter != null}, motion sensor: ${motionSensor != null}"
+        "Motion activity tracking started, step counter: ${stepCounter != null}, motion sensor: ${motionSensor != null}",
     )
   }
 
